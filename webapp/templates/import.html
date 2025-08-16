@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="fw-bold text-primary">
+        <i class="bi bi-cloud-upload-fill"></i> Import Dữ liệu từ File TT54
+    </h2>
+</div>
+
+<div class="row">
+    <div class="col-md-8 offset-md-2">
+        <div class="card shadow-lg border-0">
+            <div class="card-header bg-gradient text-white" style="background: linear-gradient(90deg, #0d6efd, #0dcaf0);">
+                <h5 class="mb-0"><i class="bi bi-file-earmark-excel"></i> Tải lên file Excel</h5>
+            </div>
+            <div class="card-body">
+                {% if session.get('role') == 'admin' %}
+                <div class="alert alert-success d-flex align-items-start">
+                    <i class="bi bi-shield-lock-fill me-2 fs-4"></i>
+                    <div>
+                        <h6 class="alert-heading fw-bold mb-1">Quyền Admin</h6>
+                        <p class="mb-0">Bạn có thể import dữ liệu của nhiều xã khác nhau. Hệ thống sẽ tự động phân loại ca bệnh dựa vào cột <strong>"Xã"</strong> trong file.</p>
+                    </div>
+                </div>
+                {% else %}
+                <div class="alert alert-info d-flex align-items-start">
+                    <i class="bi bi-info-circle-fill me-2 fs-4"></i>
+                    <div>
+                        <h6 class="alert-heading fw-bold mb-1">Lưu ý</h6>
+                        <p class="mb-0">Bạn đang import cho: <strong>{{ session.get('don_vi_ten', '') }}</strong>. Chỉ dữ liệu thuộc xã này mới được chấp nhận.</p>
+                    </div>
+                </div>
+                {% endif %}
+
+                <form method="POST" enctype="multipart/form-data" action="{{ url_for('main.import_page') }}">
+                    <div class="mb-3">
+                        <label for="excel_file" class="form-label fw-semibold">Chọn file Excel:</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light"><i class="bi bi-file-earmark-arrow-up"></i></span>
+                            <input class="form-control" type="file" id="excel_file" name="excel_file" accept=".xlsx" required>
+                        </div>
+                        <div class="form-text text-muted">Chỉ chấp nhận file định dạng <strong>.xlsx</strong> theo mẫu TT54.</div>
+                    </div>
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-success btn-lg shadow-sm">
+                            <i class="bi bi-upload"></i> Bắt đầu Import
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .fw-semibold { font-weight: 600; }
+    .btn-lg i { margin-right: 6px; }
+</style>
+{% endblock %}

@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2"><i class="bi bi-buildings"></i> Quản lý Đơn vị Hành chính</h1>
+</div>
+
+<!-- Form thêm mới -->
+<div class="card mb-4">
+    <div class="card-header">Thêm đơn vị mới</div>
+    <div class="card-body">
+        <form method="POST" action="{{ url_for('admin.manage_don_vi') }}">
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <label for="cap_don_vi" class="form-label">Cấp đơn vị</label>
+                    <select class="form-select" id="cap_don_vi" name="cap_don_vi" required>
+                        <option value="" disabled selected>-- Chọn cấp --</option>
+                        <option value="Khu vực">Khu vực</option>
+                        <option value="Xã">Xã</option>
+                        <option value="Ấp">Ấp</option>
+                    </select>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label for="parent_id" class="form-label">Thuộc đơn vị cha</label>
+                    <select class="form-select" id="parent_id" name="parent_id">
+                        <option value="">-- Chọn đơn vị cha --</option>
+                        <!-- JavaScript sẽ điền các lựa chọn vào đây -->
+                    </select>
+                </div>
+                 <div class="col-md-4 mb-3">
+                    <label for="ten_don_vi" class="form-label">Tên đơn vị mới</label>
+                    <input type="text" class="form-control" name="ten_don_vi" required>
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary">Thêm</button>
+        </form>
+    </div>
+</div>
+
+<!-- Bảng danh sách và bộ lọc -->
+<div class="card">
+    <div class="card-header">
+        <form method="GET" action="{{ url_for('admin.manage_don_vi') }}" class="d-flex align-items-center">
+            <strong class="me-3">Danh sách đơn vị hiện có</strong>
+            <select class="form-select w-auto me-2" name="cap_don_vi" onchange="this.form.submit()">
+                <option value="Tất cả" {% if filters.cap_don_vi == 'Tất cả' %}selected{% endif %}>-- Lọc theo cấp --</option>
+                <option value="Tỉnh" {% if filters.cap_don_vi == 'Tỉnh' %}selected{% endif %}>Tỉnh</option>
+                <option value="Khu vực" {% if filters.cap_don_vi == 'Khu vực' %}selected{% endif %}>Khu vực</option>
+                <option value="Xã" {% if filters.cap_don_vi == 'Xã' %}selected{% endif %}>Xã</option>
+                <option value="Ấp" {% if filters.cap_don_vi == 'Ấp' %}selected{% endif %}>Ấp</option>
+            </select>
+        </form>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-striped table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Tên Đơn vị</th>
+                    <th>Cấp</th>
+                    <th>Đơn vị cha</th>
+                    <th style="width: 120px;">Hành động</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for dv in don_vi_list %}
+                <tr>
+                    <td>{{ dv.id }}</td>
+                    <td>{{ dv.ten_don_vi }}</td>
+                    <td>{{ dv.cap_don_vi }}</td>
+                    <td>{{ dv.parent.ten_don_vi if dv.parent else '' }}</td>
+                    <td>
+                        <a href="{{ url_for('admin.edit_don_vi', don_vi_id=dv.id) }}" class="btn btn-sm btn-warning" title="Sửa"><i class="bi bi-pencil-square"></i></a>
+                        <form action="{{ url_for('admin.delete_don_vi_action', don_vi_id=dv.id) }}" method="POST" class="d-inline" onsubmit="return confirm('Bạn có chắc chắn muốn xóa đơn vị này?');">
+                            <button type="submit" class="btn btn-sm btn-danger" title="Xóa"><i class="bi bi-trash"></i></button>
+                        </form>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="5" class="text-center">Không có dữ liệu.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% if pagination and pagination.total_pages > 1 %}
+    <div class="card-footer">
+        {% include '_pagination.html' %}
+    </div>
+    {% endif %}
+</div>
+
+
+<script>
+    const allUnits = {{ don_vi_data_for_js|tojson }};
+    const capSelect = document.getElementById('cap_don_vi');
+    const parentSelect = document.getElementById('parent_id');
+    const parentMap = {'Khu vực': 'Tỉnh', 'Xã': 'Khu vực', 'Ấp': 'Xã'};
+
+    function updateParentOptions() {
+        const selectedCap = capSelect.value;
+        const parentLevel = parentMap[selectedCap];
+        parentSelect.innerHTML = '<option value="">-- Chọn đơn vị cha --</option>';
+        
+        allUnits.forEach(unit => {
+            if (unit.cap_don_vi === parentLevel) {
+                const option = document.createElement('option');
+                option.value = unit.id;
+                option.textContent = unit.ten_don_vi;
+                parentSelect.appendChild(option);
+            }
+        });
+    }
+    
+    capSelect.addEventListener('change', updateParentOptions);
+    updateParentOptions();
+</script>
+{% endblock %}

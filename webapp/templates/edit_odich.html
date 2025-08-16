@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2"><i class="bi bi-pencil-square"></i> Sửa thông tin Ổ dịch (ID: {{ odich.id }})</h1>
+</div>
+
+<div class="row">
+    <div class="col-md-8 offset-md-2">
+        <div class="card">
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('main.edit_odich_page', odich_id=odich.id) }}">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Loại bệnh (*)</label>
+                            <select class="form-select" name="loai_benh" required>
+                                <option value="SXH" {% if odich.loai_benh == 'SXH' %}selected{% endif %}>Sốt xuất huyết Dengue</option>
+                                <option value="TCM" {% if odich.loai_benh == 'TCM' %}selected{% endif %}>Tay chân miệng</option>
+                            </select>
+                        </div>
+                        
+                        {# Admin có thể thay đổi xã của ổ dịch #}
+                        {% if session.get('role') == 'admin' %}
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Thuộc xã (*)</label>
+                            <select class="form-select" name="xa_id" required>
+                                {% for xa in all_xa_list %}
+                                <option value="{{ xa.id }}" {% if xa.id == odich.xa_id %}selected{% endif %}>{{ xa.ten_don_vi }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        {% else %}
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Thuộc xã</label>
+                            <input type="text" class="form-control" value="{{ odich.don_vi.ten_don_vi }}" disabled>
+                        </div>
+                        {% endif %}
+
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Ngày phát hiện (*)</label>
+                            <input type="date" class="form-control" name="ngay_phat_hien" value="{{ odich.ngay_phat_hien.strftime('%Y-%m-%d') }}" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Ngày xử lý</label>
+                            <input type="date" class="form-control" name="ngay_xu_ly" value="{{ odich.ngay_xu_ly.strftime('%Y-%m-%d') if odich.ngay_xu_ly }}">
+                        </div>
+                        <div class="col-md-12 mb-3">
+                            <label class="form-label">Địa điểm xử lý / Ghi chú</label>
+                            <textarea class="form-control" name="dia_diem_xu_ly" rows="3">{{ odich.dia_diem_xu_ly or '' }}</textarea>
+                        </div>
+                    </div>
+                    <hr>
+                    <button type="submit" class="btn btn-primary">Lưu thay đổi</button>
+                    <a href="{{ url_for('main.manage_odich_page') }}" class="btn btn-secondary">Hủy</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

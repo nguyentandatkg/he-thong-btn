@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2"><i class="bi bi-person-plus-fill"></i> Thêm Ca bệnh mới</h1>
+</div>
+
+<div class="card shadow-sm border-0">
+    <div class="card-body">
+        <form method="POST" action="{{ url_for('main.new_case_page') }}">
+            <div class="row g-3">
+                <h5 class="text-primary">Thông tin Bệnh nhân</h5>
+                <div class="col-md-4">
+                    <label class="form-label">Mã số bệnh nhân (*)</label>
+                    <input type="text" class="form-control" name="ma_so_benh_nhan" required>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Họ và tên (*)</label>
+                    <input type="text" class="form-control" name="ho_ten" required>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Ngày sinh</label>
+                    <input type="date" class="form-control" name="ngay_sinh">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Giới tính</label>
+                    <select class="form-select" name="gioi_tinh"><option value="">-- Chọn --</option><option value="Nam">Nam</option><option value="Nữ">Nữ</option><option value="Khác">Khác</option></select>
+                </div>
+
+                <hr class="my-4">
+                <h5 class="text-primary">Thông tin Dịch tễ</h5>
+
+                {% if session.get('role') == 'admin' %}
+                <div class="col-md-4">
+                    <label class="form-label">Xã (*)</label>
+                    <select class="form-select" name="xa_id" id="xa_select" required>
+                        <option value="">-- Chọn xã --</option>
+                        {% for xa in xa_list_js %}
+                        <option value="{{ xa.id }}">{{ xa.ten_don_vi }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                {% endif %}
+
+                <div class="col-md-4">
+                    <label class="form-label">Ấp/Tổ</label>
+                    <select class="form-select" name="dia_chi_ap" id="ap_select">
+                        <option value="">-- Chọn ấp/tổ --</option>
+                        {# JavaScript sẽ điền vào đây #}
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Ngày khởi phát (*)</label>
+                    <input type="date" class="form-control" name="ngay_khoi_phat" required>
+                </div>
+                 <div class="col-md-4">
+                    <label class="form-label">Chẩn đoán chính (*)</label>
+                    <input type="text" class="form-control" name="chan_doan_chinh" required>
+                </div>
+                 <div class="col-md-4">
+                    <label class="form-label">Phân độ bệnh</label>
+                    <input type="text" class="form-control" name="phan_do_benh">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Tình trạng hiện nay</label>
+                    <input type="text" class="form-control" name="tinh_trang_hien_nay">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Thuộc ổ dịch (nếu có)</label>
+                    <select class="form-select" name="o_dich_id" id="odich_select">
+                        <option value="">-- Không thuộc ổ dịch nào --</option>
+                        {# JavaScript sẽ điền vào đây #}
+                    </select>
+                </div>
+
+            </div>
+            <hr>
+            <div class="text-end">
+                <a href="{{ url_for('main.cases_page') }}" class="btn btn-secondary">Hủy</a>
+                <button type="submit" class="btn btn-primary">Lưu ca bệnh</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Lấy các element dropdown
+    const xaSelect = document.getElementById('xa_select');
+    const apSelect = document.getElementById('ap_select');
+    const odichSelect = document.getElementById('odich_select');
+
+    // Lấy dữ liệu đã được truyền từ backend
+    const apList = {{ ap_list_js|tojson }};
+    const odichList = {{ odich_list_js|tojson }};
+    
+    // ID của xã của người dùng (nếu là user cấp xã)
+    const userXaId = "{{ session.get('don_vi_id') if session.get('role') == 'xa' else '' }}";
+
+    // Hàm cập nhật dropdown Ấp
+    function updateApOptions(selectedXaId) {
+        // Xóa các lựa chọn cũ
+        apSelect.innerHTML = '<option value="">-- Chọn ấp/tổ --</option>';
+        if (!selectedXaId) return; // Nếu không có xã nào được chọn, dừng lại
+
+        // Lọc và thêm các ấp phù hợp
+        apList.forEach(ap => {
+            if (ap.parent_id && ap.parent_id.toString() === selectedXaId) {
+                const option = document.createElement('option');
+                option.value = ap.ten_don_vi;
+                option.textContent = ap.ten_don_vi;
+                apSelect.appendChild(option);
+            }
+        });
+    }
+    
+    // Hàm cập nhật dropdown Ổ dịch
+    function updateODichOptions(selectedXaId) {
+        // Xóa các lựa chọn cũ
+        odichSelect.innerHTML = '<option value="">-- Không thuộc ổ dịch nào --</option>';
+        if (!selectedXaId) return;
+
+        // Lọc và thêm các ổ dịch phù hợp
+        odichList.forEach(od => {
+            if (od.xa_id && od.xa_id.toString() === selectedXaId) {
+                const option = document.createElement('option');
+                option.value = od.id;
+                option.textContent = od.display;
+                odichSelect.appendChild(option);
+            }
+        });
+    }
+
+    // Gán sự kiện cho dropdown Xã (nếu tồn tại - tức là cho Admin)
+    if (xaSelect) {
+        xaSelect.addEventListener('change', function() {
+            const selectedXaId = this.value;
+            updateApOptions(selectedXaId);
+            updateODichOptions(selectedXaId);
+        });
+        // Kích hoạt lần đầu để lọc theo giá trị mặc định (nếu có)
+        updateApOptions(xaSelect.value);
+        updateODichOptions(xaSelect.value);
+    }
+    
+    // Nếu là user cấp xã, tự động lọc theo xã của họ
+    if (userXaId) {
+        updateApOptions(userXaId);
+        updateODichOptions(userXaId);
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-4 border-bottom">
+    <h1 class="h2 text-primary">
+        <i class="bi bi-speedometer2"></i> Bảng điều khiển Admin
+    </h1>
+</div>
+
+<div class="row justify-content-center g-4">
+    <!-- Quản lý Đơn vị Hành chính -->
+    <div class="col-sm-12 col-md-6 col-lg-5 col-xl-4">
+        <div class="card shadow hover-card border-0 h-100 text-center">
+            <div class="card-body d-flex flex-column align-items-center">
+                <div class="icon-circle gradient-primary text-white mb-3">
+                    <i class="bi bi-buildings fs-1"></i>
+                </div>
+                <h5 class="card-title fw-bold">Quản lý Đơn vị Hành chính</h5>
+                <p class="text-muted text-center">Thêm, sửa, xóa các Tỉnh, Khu vực, Xã, Ấp trong hệ thống.</p>
+                <a href="{{ url_for('admin.manage_don_vi') }}" class="btn btn-primary btn-sm mt-auto">
+                    <i class="bi bi-arrow-right-circle"></i> Đi đến Quản lý
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quản lý Người dùng -->
+    <div class="col-sm-12 col-md-6 col-lg-5 col-xl-4">
+        <div class="card shadow hover-card border-0 h-100 text-center">
+            <div class="card-body d-flex flex-column align-items-center">
+                <div class="icon-circle gradient-success text-white mb-3">
+                    <i class="bi bi-people-fill fs-1"></i>
+                </div>
+                <h5 class="card-title fw-bold">Quản lý Người dùng</h5>
+                <p class="text-muted text-center">Tạo và quản lý tài khoản cho các cấp người dùng.</p>
+                <a href="{{ url_for('admin.manage_users') }}" class="btn btn-success btn-sm mt-auto">
+                    <i class="bi bi-arrow-right-circle"></i> Đi đến Quản lý
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+/* Icon tròn gradient */
+.icon-circle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 70px;
+    height: 70px;
+    border-radius: 50%;
+    font-size: 1.5rem;
+}
+.gradient-primary {
+    background: linear-gradient(135deg, #006d77, #83c5be);
+}
+.gradient-success {
+    background: linear-gradient(135deg, #2a9d8f, #52b788);
+}
+
+/* Hover card nâng cấp */
+.hover-card {
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+    border-radius: 0.75rem;
+}
+.hover-card:hover {
+    transform: translateY(-8px);
+    box-shadow: 0 0.75rem 1.5rem rgba(0,0,0,0.2);
+}
+
+/* Card body đẹp hơn */
+.card-body h5 {
+    margin-top: 0.5rem;
+    margin-bottom: 0.5rem;
+}
+.card-body p {
+    font-size: 0.9rem;
+}
+
+/* Button bo tròn */
+.card-body .btn {
+    border-radius: 50px;
+    padding-left: 1.2rem;
+    padding-right: 1.2rem;
+}
+
+/* Responsive căn giữa */
+@media (min-width: 768px) {
+    .row.justify-content-center > .col-md-6 {
+        display: flex;
+        justify-content: center;
+    }
+}
+</style>
+{% endblock %}

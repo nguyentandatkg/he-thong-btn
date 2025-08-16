@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2"><i class="bi bi-person-lines-fill"></i> Chi tiết Ca bệnh: {{ case.ho_ten }}</h1>
+    <a href="{{ url_for('main.cases_page') }}" class="btn btn-secondary"><i class="bi bi-arrow-left"></i> Quay lại Danh sách</a>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        Thông tin Bệnh nhân (ID: {{ case.id }})
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-6">
+                <p><strong>Mã số:</strong> {{ case.ma_so_benh_nhan }}</p>
+                <p><strong>Họ và tên:</strong> {{ case.ho_ten }}</p>
+                <p><strong>Ngày sinh:</strong> {{ case.ngay_sinh.strftime('%d/%m/%Y') if case.ngay_sinh else 'Không rõ' }}</p>
+                <p><strong>Giới tính:</strong> {{ case.gioi_tinh or 'Không rõ' }}</p>
+            </div>
+            <div class="col-md-6">
+                <p><strong>Xã:</strong> {{ case.don_vi.ten_don_vi if case.don_vi else 'Không rõ' }}</p>
+                <p><strong>Ấp:</strong> {{ case.dia_chi_ap or 'Không rõ' }}</p>
+                <p><strong>Địa chỉ chi tiết:</strong> {{ case.dia_chi_chi_tiet or 'Không rõ' }}</p>
+                <p><strong>Ngày import:</strong> {{ case.ngay_import.strftime('%d/%m/%Y %H:%M') if case.ngay_import else 'Không rõ' }}</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card mt-4">
+    <div class="card-header">
+        Thông tin Bệnh án
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-6">
+                <p><strong>Ngày khởi phát:</strong> {{ case.ngay_khoi_phat.strftime('%d/%m/%Y') if case.ngay_khoi_phat else 'Không rõ' }}</p>
+                <p><strong>Ngày nhập viện:</strong> {{ case.ngay_nhap_vien.strftime('%d/%m/%Y') if case.ngay_nhap_vien else 'Không rõ' }}</p>
+                <p><strong>Ngày ra viện:</strong> {{ case.ngay_ra_vien.strftime('%d/%m/%Y') if case.ngay_ra_vien else 'Chưa có' }}</p>
+            </div>
+             <div class="col-md-6">
+                <p><strong>Chẩn đoán chính:</strong> {{ case.chan_doan_chinh or 'Không rõ' }}</p>
+                <p><strong>Phân độ bệnh:</strong> {{ case.phan_do_benh or 'Không rõ' }}</p>
+                <p><strong>Tình trạng hiện nay:</strong> {{ case.tinh_trang_hien_nay or 'Không rõ' }}</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card mt-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        Thông tin Dịch tễ
+        {# Nút chỉ hiện khi ca bệnh chưa có ổ dịch VÀ user có quyền #}
+        {% if not case.o_dich and (session.get('role') == 'admin' or session.get('role') == 'xa') %}
+            <a href="{{ url_for('main.new_odich_from_case', case_id=case.id) }}" class="btn btn-sm btn-success">
+                <i class="bi bi-plus-circle"></i> Tạo ổ dịch từ ca bệnh này
+            </a>
+        {% endif %}
+    </div>
+     <div class="card-body">
+        {% if case.o_dich %}
+            <p>Ca bệnh này thuộc về:</p>
+            <div class="alert alert-info">
+                <strong>Ổ dịch {{ case.o_dich.loai_benh }}</strong> phát hiện ngày {{ case.o_dich.ngay_phat_hien.strftime('%d/%m/%Y') }}
+                <a href="{{ url_for('main.view_odich_page', odich_id=case.o_dich.id) }}" class="btn btn-sm btn-outline-primary float-end">Xem chi tiết ổ dịch</a>
+            </div>
+        {% else %}
+            <p class="text-muted">Ca bệnh này chưa được liên kết với ổ dịch nào.</p>
+        {% endif %}
+    </div>
+</div>
+
+{% endblock %}

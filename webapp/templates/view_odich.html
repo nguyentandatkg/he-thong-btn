@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2"><i class="bi bi-eyedropper"></i> Chi tiết Ổ dịch: {{ odich.loai_benh }} tại {{ odich.don_vi.ten_don_vi }}</h1>
+    <a href="{{ url_for('main.manage_odich_page') }}" class="btn btn-secondary"><i class="bi bi-arrow-left"></i> Quay lại Danh sách</a>
+</div>
+
+<div class="row">
+    <!-- Cột thông tin và sửa ổ dịch -->
+    <div class="col-md-4">
+        <div class="card mb-4">
+            <div class="card-header">Thông tin Ổ dịch (ID: {{ odich.id }})</div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('main.view_odich_page', odich_id=odich.id) }}">
+                    <div class="mb-3">
+                        <label class="form-label">Loại bệnh (*)</label>
+                        <select class="form-select" name="loai_benh" required><option value="SXH" {% if odich.loai_benh == 'SXH' %}selected{% endif %}>Sốt xuất huyết</option><option value="TCM" {% if odich.loai_benh == 'TCM' %}selected{% endif %}>Tay chân miệng</option></select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Ngày phát hiện (*)</label>
+                        <input type="date" class="form-control" name="ngay_phat_hien" value="{{ odich.ngay_phat_hien.strftime('%Y-%m-%d') }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Ngày xử lý</label>
+                        <input type="date" class="form-control" name="ngay_xu_ly" value="{{ odich.ngay_xu_ly.strftime('%Y-%m-%d') if odich.ngay_xu_ly }}">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Địa điểm/Ghi chú</label>
+                        <textarea class="form-control" name="dia_diem_xu_ly" rows="2">{{ odich.dia_diem_xu_ly or '' }}</textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Cập nhật thông tin</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cột danh sách ca bệnh -->
+    <div class="col-md-8">
+        <div class="card mb-4">
+            <div class="card-header">
+                <i class="bi bi-people"></i> Danh sách Ca bệnh đã liên kết ({{ odich.ca_benh_lien_quan|length }})
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover mb-0">
+                    <thead><tr><th>ID</th><th>Họ Tên</th><th>Ngày khởi phát</th><th>Hành động</th></tr></thead>
+                    <tbody>
+                        {% for case in odich.ca_benh_lien_quan %}
+                        <tr>
+                            <td>{{ case.id }}</td>
+                            <td>{{ case.ho_ten }}</td>
+                            <td>{{ case.ngay_khoi_phat.strftime('%d/%m/%Y') }}</td>
+                            <td>
+                                <form action="{{ url_for('main.unlink_case_from_odich_action', case_id=case.id) }}" method="POST" onsubmit="return confirm('Gỡ ca bệnh này khỏi ổ dịch?');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Gỡ khỏi ổ dịch"><i class="bi bi-x-lg"></i></button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="4" class="text-center">Chưa có ca bệnh nào được liên kết.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-person-plus"></i> Thêm Ca bệnh vào Ổ dịch này
+            </div>
+            <div class="card-body">
+                {% if unassigned_cases %}
+                <p>Danh sách các ca bệnh <strong>{{ 'Sốt xuất huyết' if odich.loai_benh == 'SXH' else 'Tay chân miệng' }}</strong> tại <strong>{{ odich.don_vi.ten_don_vi }}</strong> chưa được gán vào ổ dịch nào:</p>
+                <form action="{{ url_for('main.link_cases_to_odich_action', odich_id=odich.id) }}" method="POST">
+                    <div style="max-height: 200px; overflow-y: auto; border: 1px solid #ccc; padding: 10px; border-radius: 5px;" class="mb-3">
+                        {% for case in unassigned_cases %}
+                        <div class="form-check">
+                          <input class="form-check-input" type="checkbox" name="case_ids" value="{{ case.id }}" id="case-{{ case.id }}">
+                          <label class="form-check-label" for="case-{{ case.id }}">
+                            {{ case.ho_ten }} (KP: {{ case.ngay_khoi_phat.strftime('%d/%m') }})
+                          </label>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    <button type="submit" class="btn btn-success">Thêm các ca đã chọn</button>
+                </form>
+                {% else %}
+                <p class="text-muted">Không tìm thấy ca bệnh phù hợp nào để thêm vào ổ dịch này.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

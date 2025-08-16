@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="fw-bold text-primary">
+        <i class="bi bi-journal-medical"></i> Quản lý Ca bệnh - {{ session.get('don_vi_ten', 'Toàn tỉnh') }}
+    </h2>
+    {% if pagination %}
+    <div class="text-muted small">
+        Hiển thị <strong>{{ cases|length }}</strong> / <strong>{{ pagination.total_items }}</strong> ca bệnh
+    </div>
+    {% endif %}
+ {% if session.get('role') in ['admin', 'xa'] %}
+        <a href="{{ url_for('main.new_case_page') }}" class="btn btn-success">
+            <i class="bi bi-plus-circle"></i> Thêm mới
+        </a>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Form Lọc Nâng cao -->
+<div class="card shadow-sm border-0 mb-4">
+    <div class="card-header bg-light fw-semibold">
+        <i class="bi bi-funnel"></i> Tìm kiếm & Lọc
+    </div>
+    <div class="card-body">
+        <form method="GET" action="{{ url_for('main.cases_page') }}">
+            <div class="row g-3 align-items-end">
+                <!-- Hàng 1: Lọc theo thông tin bệnh nhân & bệnh -->
+                <div class="col-md-4">
+                    <label class="form-label">Họ tên bệnh nhân</label>
+                    <input type="text" class="form-control" name="ho_ten" value="{{ filters.ho_ten or '' }}">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Chẩn đoán</label>
+                    <input type="text" class="form-control" name="chan_doan" value="{{ filters.chan_doan or '' }}" placeholder="VD: Sốt xuất huyết">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Ấp/Tổ</label>
+                    <input type="text" class="form-control" name="dia_chi_ap" value="{{ filters.dia_chi_ap or '' }}">
+                </div>
+
+                <!-- Hàng 2: Lọc theo địa chỉ & ngày tháng -->
+                <div class="col-md-4">
+                    <label class="form-label">Khu vực</label>
+                    <select class="form-select" name="khu_vuc_id" id="khu_vuc_select">
+                        <option value="">-- Tất cả khu vực --</option>
+                        {% for kv in khu_vuc_list %}
+                        <option value="{{ kv.id }}" {% if kv.id == filters.khu_vuc_id %}selected{% endif %}>{{ kv.ten_don_vi }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Xã</label>
+                    <select class="form-select" name="xa_id" id="xa_select">
+                        <option value="">-- Tất cả xã --</option>
+                        {% for xa in xa_list %}
+                        <option value="{{ xa.id }}" data-parent="{{ xa.parent_id }}" {% if xa.id == filters.xa_id %}selected{% endif %}>{{ xa.ten_don_vi }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <div class="d-flex">
+                        <div class="flex-grow-1 me-2">
+                           <label class="form-label">Từ ngày khởi phát</label>
+                           <input type="date" class="form-control" name="start_date" value="{{ filters.start_date or '' }}">
+                        </div>
+                        <div class="flex-grow-1">
+                           <label class="form-label">Đến ngày khởi phát</label>
+                           <input type="date" class="form-control" name="end_date" value="{{ filters.end_date or '' }}">
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="mt-3">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-filter"></i> Lọc
+                </button>
+                <a href="{{ url_for('main.cases_page') }}" class="btn btn-outline-secondary">
+                    <i class="bi bi-x-circle"></i> Xóa bộ lọc
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Bảng dữ liệu -->
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead class="table-light">
+            <tr>
+                <th style="min-width: 180px;">Họ Tên</th>
+                <th style="min-width: 120px;">Ấp</th>
+                {% if session.get('role') in ['admin', 'tinh', 'khuvuc'] %}
+                <th style="min-width: 150px;">Xã</th>
+                {% endif %}
+                <th style="min-width: 150px;">Ngày Khởi Phát</th>
+                <th style="min-width: 200px;">Chẩn đoán</th>
+                <th style="width: 120px;" class="text-center">Thao tác</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% if cases %}
+                {% for case in cases %}
+                <tr>
+                    <td>{{ case.ho_ten }}</td>
+                    <td>{{ case.dia_chi_ap or '' }}</td> 
+                    {% if session.get('role') in ['admin', 'tinh', 'khuvuc'] %}
+                    <td>{{ case.don_vi.ten_don_vi if case.don_vi else '' }}</td>
+                    {% endif %}
+                    <td>{{ case.ngay_khoi_phat.strftime('%d/%m/%Y') if case.ngay_khoi_phat else '' }}</td>
+                    <td>{{ case.chan_doan_chinh }}</td>
+                    <td class="text-center">
+                        <div class="dropdown">
+                            <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                <i class="bi bi-gear"></i>
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li><a href="{{ url_for('main.view_case_page', case_id=case.id) }}" class="dropdown-item"><i class="bi bi-eye"></i> Xem chi tiết</a></li>
+                                {% if session.get('role') in ['admin', 'xa'] and (session.get('role') == 'admin' or case.xa_id == session.get('don_vi_id')) %}
+                                    <li><a href="{{ url_for('main.edit_case_page', case_id=case.id) }}" class="dropdown-item"><i class="bi bi-pencil-square"></i> Sửa</a></li>
+                                    {% if not case.o_dich_id %}
+                                        <li><hr class="dropdown-divider"></li>
+                                        <li><a href="{{ url_for('main.new_odich_from_case', case_id=case.id) }}" class="dropdown-item text-success"><i class="bi bi-shield-plus"></i> Tạo ổ dịch</a></li>
+                                    {% endif %}
+                                    <li><hr class="dropdown-divider"></li>
+                                    <li>
+                                        <form method="POST" action="{{ url_for('main.delete_case_action', case_id=case.id) }}" onsubmit="return confirm('Bạn có chắc chắn muốn xóa ca bệnh này?');">
+                                            <button type="submit" class="dropdown-item text-danger"><i class="bi bi-trash"></i> Xóa</button>
+                                        </form>
+                                    </li>
+                                {% endif %}
+                            </ul>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            {% else %}
+                <tr>
+                    <td colspan="{{ 7 if session.get('role') in ['admin', 'tinh', 'khuvuc'] else 6 }}" class="text-center text-muted py-4">
+                        <i class="bi bi-info-circle"></i> Không có ca bệnh nào phù hợp với bộ lọc.
+                    </td>
+                </tr>
+            {% endif %}
+        </tbody>
+    </table>
+</div>
+
+<!-- Hiển thị thanh phân trang -->
+<div class="mt-4">
+    {% include '_pagination.html' %}
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const khuVucSelect = document.getElementById('khu_vuc_select');
+    const xaSelect = document.getElementById('xa_select');
+    // Lưu lại tất cả các lựa chọn ban đầu của dropdown xã
+    const originalXaOptions = Array.from(xaSelect.options);
+
+    function filterXaOptions() {
+        const selectedKhuVucId = khuVucSelect.value;
+        const currentXaValue = xaSelect.value;
+        xaSelect.innerHTML = ''; // Xóa sạch dropdown xã
+
+        // Thêm lại các lựa chọn xã phù hợp
+        originalXaOptions.forEach(option => {
+            // Luôn giữ lại lựa chọn "-- Tất cả xã --"
+            if (option.value === "") {
+                xaSelect.add(option.cloneNode(true));
+            }
+            // Chỉ thêm các xã có data-parent khớp, hoặc khi không có khu vực nào được chọn
+            else if (!selectedKhuVucId || option.dataset.parent === selectedKhuVucId) {
+                xaSelect.add(option.cloneNode(true));
+            }
+        });
+
+        // Cố gắng giữ lại lựa chọn cũ của xã nếu nó vẫn còn trong danh sách mới
+        if (Array.from(xaSelect.options).some(opt => opt.value === currentXaValue)) {
+            xaSelect.value = currentXaValue;
+        }
+    }
+
+    if (khuVucSelect) {
+        khuVucSelect.addEventListener('change', filterXaOptions);
+        // Chạy lần đầu khi tải trang để ẩn các xã không thuộc khu vực đã chọn (nếu có)
+        filterXaOptions();
+    }
+});
+</script>
+{% endblock %}

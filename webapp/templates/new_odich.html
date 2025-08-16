@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">
+        <i class="bi bi-shield-plus"></i> 
+        {# Dùng 'case' để kiểm tra xem có phải luồng tạo từ ca bệnh không #}
+        {% if case %}Tạo Ổ dịch từ Ca bệnh{% else %}Khai báo Ổ dịch mới{% endif %}
+    </h1>
+    {% if case %}
+    <a href="{{ url_for('main.view_case_page', case_id=case.id) }}" class="btn btn-secondary"><i class="bi bi-arrow-left"></i> Hủy</a>
+    {% else %}
+    <a href="{{ url_for('main.manage_odich_page') }}" class="btn btn-secondary"><i class="bi bi-arrow-left"></i> Hủy</a>
+    {% endif %}
+</div>
+
+{% if case %}
+<div class="alert alert-info">
+    Đang tạo một ổ dịch mới dựa trên ca bệnh chỉ điểm: <strong>{{ case.ho_ten }}</strong> (ID: {{ case.id }})
+</div>
+{% endif %}
+
+<div class="card">
+    <div class="card-body">
+        {% if case %}
+        <form method="POST" action="{{ url_for('main.new_odich_from_case', case_id=case.id) }}">
+        {% else %}
+        <form method="POST" action="{{ url_for('main.new_odich_page') }}">
+        {% endif %}
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">Loại bệnh (*)</label>
+                    <select class="form-select" name="loai_benh" required {% if prefill_data.get('loai_benh') %}disabled{% endif %}>
+                        <option value="SXH" {% if prefill_data.get('loai_benh') == 'SXH' %}selected{% endif %}>Sốt xuất huyết</option>
+                        <option value="TCM" {% if prefill_data.get('loai_benh') == 'TCM' %}selected{% endif %}>Tay chân miệng</option>
+                    </select>
+                    {% if prefill_data.get('loai_benh') %}
+                    <input type="hidden" name="loai_benh" value="{{ prefill_data.get('loai_benh') }}">
+                    {% endif %}
+                </div>
+                
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">Thuộc xã (*)</label>
+                    {% if session.get('role') == 'admin' and not case %}
+                        <select class="form-select" name="xa_id" required>
+                            <option value="">-- Chọn xã --</option>
+                            {% for xa in all_xa_list %}<option value="{{ xa.id }}">{{ xa.ten_don_vi }}</option>{% endfor %}
+                        </select>
+                    {% else %}
+                        <input type="text" class="form-control" value="{{ prefill_data.get('xa_ten') or session.get('don_vi_ten') }}" disabled>
+                    {% endif %}
+                </div>
+
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">Ngày phát hiện (*)</label>
+                    {# Dùng .get() để tránh lỗi và cung cấp giá trị mặc định #}
+                    <input type="date" class="form-control" name="ngay_phat_hien" value="{{ (prefill_data.get('ngay_phat_hien') or date.today()).strftime('%Y-%m-%d') }}" required>
+                </div>
+                
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">Ngày xử lý</label>
+                    <input type="date" class="form-control" name="ngay_xu_ly">
+                </div>
+                <div class="col-md-8 mb-3">
+                    <label class="form-label">Địa điểm/Ghi chú</label>
+                    <textarea class="form-control" name="dia_diem_xu_ly" rows="2"></textarea>
+                </div>
+            </div>
+            <hr>
+            <button type="submit" class="btn btn-primary">
+                <i class="bi bi-check2-circle"></i> 
+                {% if case %}Lưu và Liên kết Ca bệnh{% else %}Lưu Ổ dịch{% endif %}
+            </button>
+        </form>
+    </div>
+</div>
+{% endblock %}
